@@ -3,8 +3,13 @@
     'use strict';
 
     // ---- Settings you may want to change later ---------------------------------
+    // On your live Vercel site the API lives on the same address, so '/api/signup' is enough.
+    // When you test on your own computer (localhost or a file), it uses the local Flask server instead.
+    var IS_LOCAL = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    var API_BASE = IS_LOCAL ? 'http://127.0.0.1:5000' : '';
+
     var CONFIG = {
-        apiUrl: 'http://127.0.0.1:5000/api/signup', // where mock/app.py is running
+        apiUrl: API_BASE + '/api/signup', // Vercel: /api/signup  |  local: http://127.0.0.1:5000/api/signup
         verifyPage: 'verify.html', // page to open after success
         redirectDelayMs: 10000, // wait after loading overlay closes
         minCheckMs: 30000, // the loading overlay stays at least this long while the server checks the account
