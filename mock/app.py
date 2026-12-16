@@ -1,7 +1,7 @@
 """
 Fruitful Bough - sign-up / login server (Flask + MongoDB Atlas, runs on Vercel).
 
-Local run:  set MONGODB_URI in your terminal first, then
+Local run:  set FRUITFUL_BOUGH_DB_MONGODB_URI (or MONGODB_URI) in your terminal first, then
             python app.py              (start the server)
             python app.py check        (test an email + password against the database)
 """
@@ -23,6 +23,9 @@ SITE_URL = os.environ.get("SITE_URL", "https://fruitfulbough.xyz")
 ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "*")  # set to https://fruitfulbough.xyz when live
 MAIL_FROM = os.environ.get("MAIL_FROM", "no-reply@fruitfulbough.xyz")
 
+# Vercel's Atlas integration names the variable after your connection name.
+MONGO_URI = os.environ.get("FRUITFUL_BOUGH_DB_MONGODB_URI") or os.environ.get("MONGODB_URI")
+
 NAME_RE = re.compile(r"^[A-Za-z]{2,}[0-9]+[^A-Za-z0-9\s]+$")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -40,7 +43,9 @@ def users_col():
     """Connect once per warm instance and make sure the unique indexes exist."""
     global _client, _users
     if _users is None:
-        _client = MongoClient(os.environ["MONGODB_URI"], serverSelectionTimeoutMS=5000)
+        if not MONGO_URI:
+            raise RuntimeError("Database connection string is not set in Vercel environment variables.")
+        _client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
         col = _client["fruitfulbough"]["users"]
         col.create_index([("email", ASCENDING)], unique=True, collation=_CI)
         col.create_index([("displayName", ASCENDING)], unique=True, collation=_CI)
@@ -93,6 +98,17 @@ def send_mock_email(to_addr, display_name):
     else:
         # Vercel's disk is read-only, so mock mode just prints to the logs
         print(f"--- MOCK EMAIL {datetime.now(timezone.utc).isoformat()} ---\n{msg}\n")
+
+
+@app.route("/api/health", methods=["GET"])
+def health():
+    """Open /api/health in the browser to test the database connection."""
+    try:
+        users_col()
+        _client.admin.command("ping")
+        return jsonify(status="ok", database="connected")
+    except Exception as exc:
+        return jsonify(status="error", message=str(exc)[:200]), 500
 
 
 @app.route("/api/signup", methods=["POST", "OPTIONS"])
