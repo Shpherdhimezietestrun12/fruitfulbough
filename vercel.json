@@ -6,7 +6,10 @@
   ],
   "routes": [
     { "src": "/api/(.*)", "dest": "mock/app.py" },
+    { "src": "/(.*)\\.html", "status": 308, "headers": { "Location": "/$1" } },
     { "src": "/", "dest": "/public/Home.html" },
-    { "src": "/(.*)", "dest": "/public/$1" }
+    { "src": "/(.*\\.[^/]+)", "dest": "/public/$1" },
+    { "src": "/(.*)/", "dest": "/public/$1/index.html" },
+    { "src": "/(.*)", "dest": "/public/$1.html" }
   ]
 }
